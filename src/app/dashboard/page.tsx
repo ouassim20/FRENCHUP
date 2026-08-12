@@ -39,6 +39,12 @@ export default function DashboardPage() {
   const [stats, setStats] = useState(initialStats);
   const [notice, setNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!loading && isSupabaseConfigured && !user) {
+      router.replace("/login");
+    }
+  }, [loading, router, user]);
+
   const loadStats = useCallback(async () => {
     if (!user || !isSupabaseConfigured) return;
     const today = new Date().toISOString().slice(0, 10);
@@ -70,7 +76,7 @@ export default function DashboardPage() {
     void loadStats();
   }, [loadStats]);
 
-  if (loading) return <div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
+  if (loading || (isSupabaseConfigured && !user)) return <div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
 
   const accuracy = stats.totalAttempts ? Math.round((stats.correctExercises / stats.totalAttempts) * 100) : 0;
   const goalPercent = Math.round((stats.todayCompleted / stats.todayTarget) * 100);

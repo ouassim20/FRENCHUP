@@ -32,7 +32,7 @@ const fallbackExercises: Exercise[] = [{ id: "preview-1", lessonId: fallbackLess
 export default function LessonPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [index, setIndex] = useState(0);
@@ -43,8 +43,15 @@ export default function LessonPage() {
   const [progress, setProgress] = useState<{ status: LessonStatus; progress: number; masteryScore: number }>({ status: "available", progress: 0, masteryScore: 0 });
 
   useEffect(() => {
+    if (!authLoading && isSupabaseConfigured && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, router, user]);
+
+  useEffect(() => {
     let active = true;
     async function load() {
+      if (isSupabaseConfigured && (authLoading || !user)) return;
       if (!isSupabaseConfigured) {
         setLesson({ ...fallbackLesson, slug });
         setExercises(fallbackExercises);
@@ -61,7 +68,7 @@ export default function LessonPage() {
     }
     void load();
     return () => { active = false; };
-  }, [slug]);
+  }, [authLoading, slug, user]);
 
   const submit = useCallback(async () => {
     const exercise = exercises[index];
@@ -88,6 +95,7 @@ export default function LessonPage() {
     else router.push("/dashboard");
   }
 
+  if (authLoading || (isSupabaseConfigured && !user)) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
   if (loadError) return <main className="flex min-h-screen items-center justify-center p-6"><div className="max-w-md text-center"><AlertCircle className="mx-auto mb-3 h-8 w-8 text-destructive" /><p>{loadError}</p><Button className="mt-5" onClick={() => router.push("/dashboard")}>Retour</Button></div></main>;
   if (!lesson) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
