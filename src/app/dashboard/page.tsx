@@ -19,6 +19,7 @@ import {
 import { useAuth } from "@/lib/auth/provider";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
 import { getCurriculum } from "@/services/courseService";
+import type { LevelCode } from "@/types/course";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,6 +85,14 @@ const categories = [
   },
 ];
 
+const levelOptions: Array<{ code: LevelCode; name: string; focus: string }> = [
+  { code: "A1", name: "Débutant", focus: "Bases et situations simples" },
+  { code: "A2", name: "Élémentaire", focus: "Quotidien et premiers récits" },
+  { code: "B1", name: "Intermédiaire", focus: "Autonomie et expression claire" },
+  { code: "B2", name: "Avancé", focus: "Nuance et argumentation" },
+  { code: "C1", name: "Autonome", focus: "Précision et style" },
+];
+
 function categoryFromModule(slug: string): CatalogLesson["category"] {
   if (slug.includes("grammaire")) return "grammar";
   if (slug.includes("lexique")) return "lexicon";
@@ -95,6 +104,7 @@ export default function DashboardPage() {
   const { user, loading } = useAuth();
   const [stats, setStats] = useState(initialStats);
   const [catalog, setCatalog] = useState<CatalogLesson[]>([]);
+  const [selectedLevel, setSelectedLevel] = useState<LevelCode>("A1");
   const [notice, setNotice] = useState<string | null>(null);
   const [liveStatus, setLiveStatus] = useState<"connecting" | "live" | "offline">("connecting");
 
@@ -203,7 +213,7 @@ export default function DashboardPage() {
           <section className="learning-hero relative mb-8 overflow-hidden rounded-3xl border bg-card px-6 py-8 shadow-sm md:px-10 md:py-10">
             <div className="relative z-10 max-w-2xl">
               <div className="mb-4 flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Parcours A1</span>
+                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Parcours {selectedLevel}</span>
                 <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${liveStatus === "live" ? "text-emerald-600" : "text-muted-foreground"}`}>
                   <Radio className="h-3.5 w-3.5" /> {liveLabel}
                 </span>
@@ -247,10 +257,31 @@ export default function DashboardPage() {
               <p className="mt-2 text-sm text-muted-foreground">Choisissez un thème et avancez à votre rythme. Chaque leçon contient une explication, des exemples et des exercices corrigés.</p>
             </div>
 
+            <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Choisir un niveau de français">
+              {levelOptions.map((level) => {
+                const active = selectedLevel === level.code;
+                const lessonCount = catalog.filter((lesson) => lesson.level === level.code).length;
+                return (
+                  <button
+                    key={level.code}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedLevel(level.code)}
+                    className={`rounded-xl border p-4 text-left transition ${active ? "border-primary bg-primary/10 shadow-sm ring-1 ring-primary" : "bg-card hover:border-primary/40 hover:bg-primary/5"}`}
+                  >
+                    <span className={`text-lg font-bold ${active ? "text-primary" : "text-foreground"}`}>{level.code}</span>
+                    <span className="ml-2 text-sm font-medium">{level.name}</span>
+                    <span className="mt-1 block text-xs leading-4 text-muted-foreground">{level.focus}</span>
+                    <span className="mt-2 block text-xs font-medium text-primary">{lessonCount} leçons</span>
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="grid gap-5 xl:grid-cols-3">
               {categories.map((category) => {
                 const CategoryIcon = category.icon;
-                const lessons = catalog.filter((lesson) => lesson.category === category.id);
+                const lessons = catalog.filter((lesson) => lesson.category === category.id && lesson.level === selectedLevel);
                 return (
                   <section key={category.id} className="rounded-2xl border bg-card p-5 shadow-sm">
                     <div className="mb-5 flex items-start gap-3">
@@ -271,6 +302,7 @@ export default function DashboardPage() {
                           {lesson.progress > 0 && <div className="mt-3"><ProgressBar value={lesson.progress} label={`${lesson.progress} %`} /></div>}
                         </Link>
                       ))}
+                      {lessons.length === 0 && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Les leçons de ce niveau arrivent bientôt.</p>}
                     </div>
                   </section>
                 );
