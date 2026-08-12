@@ -133,12 +133,8 @@ export function LessonHeader({
                     <div className="space-y-1">
                       {rule.examples.map((ex, exIndex) => (
                         <div key={exIndex} className="pl-4">
-                          <p className="text-sm text-destructive/70">
-                            �� ❌ {ex.incorrect}
-                          </p>
-                          <p className="text-sm text-success/80">
-                            � ✅ {ex.correct}
-                          </p>
+                          {ex.incorrect && <p className="text-sm text-destructive/70">✕ {ex.incorrect}</p>}
+                          {ex.correct && <p className="text-sm text-success/80">✓ {ex.correct}</p>}
                           {ex.explanation && (
                             <p className="text-xs text-muted-foreground mt-1">
                               {ex.explanation}
@@ -161,12 +157,8 @@ export function LessonHeader({
           <div className="space-y-3">
             {content.examples.map((ex, index) => (
               <div key={index} className="p-4 rounded-lg bg-white/50 border border-border/50">
-                <p className="mb-2 text-sm text-destructive/70">
-                  �� ❌ {ex.incorrect}
-                </p>
-                <p className="mb-2 text-sm text-success/80">
-                  � ✅ {ex.correct}
-                </p>
+                {ex.incorrect && <p className="mb-2 text-sm text-destructive/70">✕ {ex.incorrect}</p>}
+                {ex.correct && <p className="mb-2 text-sm text-success/80">✓ {ex.correct}</p>}
                 {ex.explanation && (
                   <p className="text-xs text-muted-foreground">
                     {ex.explanation}

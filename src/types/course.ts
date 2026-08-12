@@ -34,7 +34,24 @@ export interface LessonContentBlock {
 }
 
 export interface LessonContent {
-  blocks: LessonContentBlock[];
+  blocks?: LessonContentBlock[];
+  introduction?: string;
+  rules?: Array<{
+    title?: string;
+    content?: string;
+    examples?: Array<{
+      incorrect?: string;
+      correct?: string;
+      explanation?: string;
+    }>;
+  }>;
+  examples?: Array<{
+    incorrect?: string;
+    correct?: string;
+    explanation?: string;
+  }>;
+  notes?: string[];
+  summary?: string[];
 }
 
 export interface ExerciseOption {

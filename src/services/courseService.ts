@@ -121,8 +121,7 @@ export async function getCurriculum() {
             lesson.status = progress.status as LessonStatus;
             lesson.masteryScore = progress.masteryScore;
           } else {
-            // Set default status based on whether previous lessons are completed
-            lesson.status = 'locked';
+            lesson.status = 'available';
           }
         });
 
@@ -240,6 +239,24 @@ export async function getLessonExercises(lessonId: string): Promise<Exercise[]> 
     console.error('Error fetching lesson exercises:', error);
     throw error;
   }
+}
+
+export async function getLessonProgress(userId: string, lessonId: string) {
+  const { data, error } = await supabase
+    .from('user_lesson_progress')
+    .select('status,progress,mastery_score')
+    .eq('user_id', userId)
+    .eq('lesson_id', lessonId)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) return null;
+
+  return {
+    status: data.status as LessonStatus,
+    progress: Number(data.progress),
+    masteryScore: Number(data.mastery_score),
+  };
 }
 
 // Update user lesson progress
