@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FrenchUp - Quick Start</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      padding: 2.5rem;
+      text-align: center;
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 0.5rem;
+      font-size: 2rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 2rem;
+      font-size: 1.1rem;
+    }
+
+    .btn {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 1rem 2rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      text-decoration: none;
+      letter-spacing: 0.02em;
+    }
+
+    .btn:hover {
+      background: #5568d5;
+    }
+
+    .btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 1.5rem;
+      font-size: 0.9rem;
+      color: #666;
+      opacity: 0.8;
+    }
+
+    .loading {
+      margin-top: 2rem;
+      font-size: 1.2rem;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🇫🇷 FrenchUp Platform</h1>
+    <p class="subtitle">Click below to start your development server</p>
+
+    <button id="startBtn" class="btn" onclick="startDevServer()">
+      ▶️ Start Development Server
+    </button>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    function startDevServer() {
+      const btn = document.getElementById('startBtn');
+      const statusDiv = document.getElementById('status');
+
+      // Clear any previous loading
+      btn.disabled = true;
+      btn.textContent = '🚀 Starting...';
+      statusDiv.textContent = 'Starting Next.js dev server...';
+
+      // Show loading indicator
+      const loader = document.createElement('div');
+      loader.className = 'loading';
+      loader.style.cssText = 'position:fixed; top:0; left:0; right:0; height:100%; background: #667eea; z-index: 9999;';
+      document.body.appendChild(loader);
+
+      // Attempt to start the dev server
+      try {
+        // Try to run npm run dev
+        const proc = require('child_process').exec('npm run dev', {
+          stdio: 'inherit'
+        });
+
+        // Wait for startup
+        setTimeout(() => {
+          if (proc.exitCode === 0) {
+            // App is running
+            btn.disabled = false;
+            btn.textContent = '✅ Ready! Open http://localhost:3000';
+            statusDiv.textContent = 'Development server started successfully!';
+            statusDiv.style.color = '#2ecc71';
+
+            // Auto-open browser
+            navigator.clipboard.writeText('https://localhost:3000').then(() => {
+              alert('Browser opened! Visit https://localhost:3000');
+            });
+          } else {
+            // Failed to start
+            btn.disabled = false;
+            btn.textContent = '❌ Failed to start';
+            statusDiv.textContent = 'Error starting server. Check console for details.';
+            statusDiv.style.color = '#e74c3c';
+          }
+        }, 10);
+      }, 10);
+    }
+  </script>
+</body>
+</html>

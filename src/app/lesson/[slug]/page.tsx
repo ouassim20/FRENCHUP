@@ -1,0 +1,95 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import { Header } from "@/components/layout/Header";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { ExerciseRenderer } from "@/components/exercises/ExerciseRenderer";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
+import { Button } from "@/components/ui/button";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import { useAuth } from "@/lib/auth/provider";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { isAnswerCorrect } from "@/lib/answer";
+import { getLessonBySlug, getLessonExercises, recordExerciseAttempt, updateLessonProgress } from "@/services/courseService";
+import type { Exercise, Lesson, LessonStatus } from "@/types/course";
+
+const fallbackLesson: Lesson = {
+  id: "preview-present",
+  moduleId: "preview-a1",
+  title: "Le présent de l’indicatif",
+  slug: "present-indicatif",
+  description: "Comprendre et utiliser les verbes réguliers au présent.",
+  content: { blocks: [] },
+  difficulty: 1,
+  estimatedMinutes: 10,
+  orderIndex: 1,
+  published: true,
+};
+const fallbackExercises: Exercise[] = [{ id: "preview-1", lessonId: fallbackLesson.id, type: "multiple_choice", prompt: "Nous ___ français chaque jour.", instruction: "Choisissez la bonne forme du verbe parler.", options: ["parle", "parlons", "parlez"], correctAnswer: "parlons", explanation: "Avec nous, un verbe régulier en -er se termine par -ons.", rule: "Parler : je parle, tu parles, il parle, nous parlons, vous parlez, ils parlent.", difficulty: 1, xp: 10 }];
+
+export default function LessonPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const router = useRouter();
+  const { user } = useAuth();
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [index, setIndex] = useState(0);
+  const [answer, setAnswer] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<{ correct: boolean; message: string } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ status: LessonStatus; progress: number; masteryScore: number }>({ status: "available", progress: 0, masteryScore: 0 });
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!isSupabaseConfigured) {
+        setLesson({ ...fallbackLesson, slug });
+        setExercises(fallbackExercises);
+        return;
+      }
+      try {
+        const loadedLesson = await getLessonBySlug(slug);
+        if (!loadedLesson) { setLoadError("Cette leçon est introuvable."); return; }
+        const loadedExercises = await getLessonExercises(loadedLesson.id);
+        if (active) { setLesson(loadedLesson); setExercises(loadedExercises); }
+      } catch {
+        if (active) setLoadError("Impossible de charger cette leçon pour le moment.");
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [slug]);
+
+  const submit = useCallback(async () => {
+    const exercise = exercises[index];
+    if (!exercise || !answer.trim() || submitting) return;
+    setSubmitting(true);
+    const accepted = Array.isArray(exercise.correctAnswer) ? exercise.correctAnswer : [exercise.correctAnswer];
+    const correct = isAnswerCorrect(answer, exercise.correctAnswer);
+    const nextProgress = correct ? Math.min(100, progress.progress + Math.ceil(100 / exercises.length)) : progress.progress;
+    const nextStatus: LessonStatus = nextProgress === 100 ? "completed" : nextProgress > 0 ? "in_progress" : "available";
+    try {
+      if (user && isSupabaseConfigured) {
+        await recordExerciseAttempt(user.id, exercise.id, answer, correct, 0, correct ? exercise.xp : 0);
+        if (lesson) await updateLessonProgress(user.id, lesson.id, nextProgress, nextStatus, nextProgress);
+      }
+      setProgress({ status: nextStatus, progress: nextProgress, masteryScore: nextProgress });
+      setResult({ correct, message: correct ? "Bonne réponse !" : `La bonne réponse est : ${accepted.join(" ou ")}.` });
+    } catch {
+      setResult({ correct, message: "Réponse vérifiée, mais la progression n’a pas pu être enregistrée." });
+    } finally { setSubmitting(false); }
+  }, [answer, exercises, index, lesson, progress.progress, submitting, user]);
+
+  function next() {
+    if (index < exercises.length - 1) { setIndex((value) => value + 1); setAnswer(""); setResult(null); }
+    else router.push("/dashboard");
+  }
+
+  if (loadError) return <main className="flex min-h-screen items-center justify-center p-6"><div className="max-w-md text-center"><AlertCircle className="mx-auto mb-3 h-8 w-8 text-destructive" /><p>{loadError}</p><Button className="mt-5" onClick={() => router.push("/dashboard")}>Retour</Button></div></main>;
+  if (!lesson) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+
+  return <div className="min-h-screen"><Header /><div className="flex"><Sidebar /><main role="main" className="min-w-0 flex-1 p-5 md:p-8"><LessonHeader lesson={{ ...lesson, content: undefined }} progress={progress} />{exercises.length === 0 ? <div className="rounded-xl border p-8 text-center text-muted-foreground">Aucun exercice n’est encore disponible pour cette leçon.</div> : result ? <div data-testid={result.correct ? "feedback-correct" : "feedback-incorrect"} aria-live="polite" className={`mx-auto max-w-2xl rounded-xl border p-6 ${result.correct ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-950"}`}><div className="flex gap-3">{result.correct ? <CheckCircle className="h-6 w-6 shrink-0" /> : <AlertCircle className="h-6 w-6 shrink-0" />}<div><h2 className="font-semibold">{result.message}</h2><p className="mt-2 text-sm">{exercises[index].explanation}</p><p className="mt-2 text-sm"><strong>Règle :</strong> {exercises[index].rule}</p></div></div><Button data-testid="next-exercise-btn" className="mt-5" onClick={next}>{index === exercises.length - 1 ? "Terminer" : "Continuer"}</Button></div> : <ExerciseRenderer exercise={exercises[index]} userAnswer={answer} onAnswerChange={setAnswer} isSubmitting={submitting} onSubmit={submit} exerciseNumber={index + 1} totalExercises={exercises.length} />}<div className="mx-auto mt-6 max-w-2xl"><ProgressBar value={progress.progress} label={`${progress.progress} % terminé`} /></div></main></div></div>;
+}
