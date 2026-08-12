@@ -47,6 +47,7 @@
     "nodemon": "latest",
     "postcss": "latest",
     "sharp": "latest",
+    "supabase": "^2.113.0",
     "tailwindcss": "latest",
     "tsx": "latest",
     "typescript": "latest",

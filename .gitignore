@@ -11,3 +11,4 @@ cypress/screenshots/
 cypress/videos/
 *.tsbuildinfo
 *.tgz
+.dev-server*.log

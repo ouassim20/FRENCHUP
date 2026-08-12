@@ -1,8 +1,6 @@
 -- FrenchUp initial schema. Safe to run on a new Supabase project.
-create extension if not exists "uuid-ossp";
-
 create table public.levels (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   code text not null unique check (code in ('A1','A2','B1','B2','C1')),
   name text not null,
   description text not null default '',
@@ -11,7 +9,7 @@ create table public.levels (
 );
 
 create table public.modules (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   level_id uuid not null references public.levels(id) on delete cascade,
   title text not null,
   slug text not null unique,
@@ -24,7 +22,7 @@ create table public.modules (
 );
 
 create table public.lessons (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   module_id uuid not null references public.modules(id) on delete cascade,
   title text not null,
   slug text not null unique,
@@ -40,7 +38,7 @@ create table public.lessons (
 );
 
 create table public.exercise_sets (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   lesson_id uuid not null references public.lessons(id) on delete cascade,
   title text not null,
   type text not null default 'practice',
@@ -49,7 +47,7 @@ create table public.exercise_sets (
 );
 
 create table public.exercises (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   lesson_id uuid not null references public.lessons(id) on delete cascade,
   exercise_set_id uuid references public.exercise_sets(id) on delete set null,
   type text not null,
@@ -90,7 +88,7 @@ create table public.user_stats (
 );
 
 create table public.user_lesson_progress (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   lesson_id uuid not null references public.lessons(id) on delete cascade,
   status text not null default 'available' check (status in ('locked','available','in_progress','completed','mastered')),
@@ -102,7 +100,7 @@ create table public.user_lesson_progress (
 );
 
 create table public.exercise_attempts (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   exercise_id uuid not null references public.exercises(id) on delete cascade,
   user_answer jsonb not null,
@@ -113,7 +111,7 @@ create table public.exercise_attempts (
 );
 
 create table public.user_mistakes (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   exercise_id uuid not null references public.exercises(id) on delete cascade,
   times_failed integer not null default 1,
@@ -124,7 +122,7 @@ create table public.user_mistakes (
 );
 
 create table public.daily_activity (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   date date not null default current_date,
   exercises_completed integer not null default 0,
@@ -133,7 +131,7 @@ create table public.daily_activity (
 );
 
 create table public.achievements (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   title text not null,
   description text not null default '',
   icon text,
@@ -141,7 +139,7 @@ create table public.achievements (
 );
 
 create table public.user_achievements (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   achievement_id uuid not null references public.achievements(id) on delete cascade,
   earned_at timestamptz not null default now(),
@@ -164,7 +162,7 @@ create table public.user_settings (
 );
 
 create table public.exercise_categories (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   name text not null unique,
   description text not null default '',
   color text,
