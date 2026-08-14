@@ -10,6 +10,7 @@ import { z } from "zod";
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Eye, EyeOff, Sparkles, UserRound } from "lucide-react";
 import { useAuth, type GuestAvatar } from "@/lib/auth/provider";
 import { companions } from "@/lib/companions";
+import { withBasePath } from "@/lib/site";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -103,7 +104,7 @@ export default function LoginPage() {
 
   return (
     <main className="login-stage relative min-h-screen overflow-hidden bg-[#03194f] px-4 py-5 text-white sm:px-6 lg:px-10">
-      <Image src="/design/login-blue-3d.webp" alt="" fill priority sizes="100vw" className="object-cover" />
+      <Image src={withBasePath("/design/login-blue-3d.webp")} alt="" fill priority sizes="100vw" className="object-cover" />
       <div className="absolute inset-0 bg-[linear-gradient(110deg,rgba(1,16,56,0.2),rgba(0,69,203,0.1))]" aria-hidden="true" />
 
       <div className="relative mx-auto flex min-h-[calc(100vh-2.5rem)] max-w-7xl flex-col">

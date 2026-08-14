@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && opennextjs-cloudflare build --skipNextBuild && node scripts/prepare-sites-dist.mjs",
+    "build:pages": "next build",
     "build:cloudflare": "npm run build",
     "start": "next start",
     "lint": "eslint src",
