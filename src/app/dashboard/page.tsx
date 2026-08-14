@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -9,6 +10,7 @@ import {
   ArrowRight,
   BookOpen,
   BookType,
+  BriefcaseBusiness,
   CalendarClock,
   CheckCircle,
   Clock3,
@@ -58,7 +60,7 @@ interface CatalogLesson {
   estimatedMinutes: number;
   progress: number;
   level: string;
-  category: "grammar" | "conjugation" | "lexicon";
+  category: "grammar" | "conjugation" | "lexicon" | "professional";
 }
 
 interface MistakeItem {
@@ -104,6 +106,13 @@ const categories = [
     description: "Enrichir son vocabulaire dans des situations concrètes.",
     icon: MessageSquareText,
     accent: "bg-emerald-500/10 text-emerald-600",
+  },
+  {
+    id: "professional" as const,
+    label: "Français professionnel",
+    description: "Communiquer, collaborer et évoluer avec aisance au travail.",
+    icon: BriefcaseBusiness,
+    accent: "bg-sky-500/10 text-sky-600",
   },
 ];
 
@@ -155,6 +164,7 @@ const learningTips = [
 ];
 
 function categoryFromModule(slug: string): CatalogLesson["category"] {
+  if (slug.includes("francais-professionnel")) return "professional";
   if (slug.includes("grammaire")) return "grammar";
   if (slug.includes("lexique")) return "lexicon";
   return "conjugation";
@@ -162,7 +172,7 @@ function categoryFromModule(slug: string): CatalogLesson["category"] {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, guestProfile, loading } = useAuth();
   const [stats, setStats] = useState(initialStats);
   const [catalog, setCatalog] = useState<CatalogLesson[]>([]);
   const [mistakes, setMistakes] = useState<MistakeItem[]>([]);
@@ -172,16 +182,17 @@ export default function DashboardPage() {
     grammar: false,
     conjugation: false,
     lexicon: false,
+    professional: false,
   });
   const [notice, setNotice] = useState<string | null>(null);
   const [resolvingMistake, setResolvingMistake] = useState<string | null>(null);
   const [liveStatus, setLiveStatus] = useState<"connecting" | "live" | "offline">("connecting");
 
   useEffect(() => {
-    if (!loading && isSupabaseConfigured && !user) {
+    if (!loading && isSupabaseConfigured && !user && !guestProfile) {
       router.replace("/login");
     }
-  }, [loading, router, user]);
+  }, [guestProfile, loading, router, user]);
 
   const loadStats = useCallback(async () => {
     if (!user || !isSupabaseConfigured) return;
@@ -233,7 +244,7 @@ export default function DashboardPage() {
   }, [user]);
 
   const loadCatalog = useCallback(async () => {
-    if (!user || !isSupabaseConfigured) return;
+    if (!isSupabaseConfigured || loading || (!user && !guestProfile)) return;
     try {
       const curriculum = await getCurriculum();
       const lessons = curriculum.modules.flatMap((module) =>
@@ -253,7 +264,7 @@ export default function DashboardPage() {
     } catch {
       setNotice("Le catalogue des leçons n’a pas pu être chargé.");
     }
-  }, [user]);
+  }, [guestProfile, loading, user]);
 
   const resolveMistake = useCallback(async (mistakeId: string) => {
     if (!user || !isSupabaseConfigured || resolvingMistake) return;
@@ -304,13 +315,17 @@ export default function DashboardPage() {
     };
   }, [loadCatalog, loadStats, user]);
 
-  if (loading || (isSupabaseConfigured && !user)) {
+  if (loading || (isSupabaseConfigured && !user && !guestProfile)) {
     return <div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
   }
 
   const accuracy = stats.totalAttempts ? Math.round((stats.correctExercises / stats.totalAttempts) * 100) : 0;
   const goalPercent = Math.round((stats.todayCompleted / stats.todayTarget) * 100);
-  const liveLabel = liveStatus === "live" ? "En direct" : liveStatus === "offline" ? "Hors ligne" : "Synchronisation";
+  const liveLabel = guestProfile ? "Mode invité" : liveStatus === "live" ? "En direct" : liveStatus === "offline" ? "Hors ligne" : "Synchronisation";
+  const displayName = guestProfile?.firstName || user?.user_metadata?.first_name || user?.email?.split("@")[0] || "apprenant";
+  const companion = guestProfile?.avatar === "camille"
+    ? { name: "Camille", image: "/characters/camille-3d.webp" }
+    : { name: "Léo", image: "/characters/leo-3d.webp" };
   const normalizedLessonQuery = lessonQuery.trim().toLocaleLowerCase("fr");
   const levelCatalog = catalog.filter((lesson) => lesson.level === selectedLevel);
   const completedInLevel = levelCatalog.filter((lesson) => lesson.progress >= 100).length;
@@ -339,25 +354,25 @@ export default function DashboardPage() {
       <div className="flex">
         <Sidebar />
         <main className="min-w-0 flex-1 p-5 md:p-8">
-          <section className="learning-hero relative mb-8 overflow-hidden rounded-3xl border bg-card px-6 py-8 shadow-sm md:px-10 md:py-10">
-            <div className="relative z-10 max-w-2xl">
+          <section className="learning-hero dashboard-welcome relative mb-8 overflow-hidden rounded-3xl border bg-card px-6 py-8 shadow-sm md:px-10 md:py-10">
+            <div className="relative z-10 max-w-2xl lg:max-w-[62%]">
               <div className="mb-4 flex flex-wrap items-center gap-3">
                 <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Parcours {selectedLevel}</span>
-                <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${liveStatus === "live" ? "text-emerald-600" : "text-muted-foreground"}`}>
+                <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${!guestProfile && liveStatus === "live" ? "text-emerald-600" : "text-muted-foreground"}`}>
                   <Radio className="h-3.5 w-3.5" /> {liveLabel}
                 </span>
               </div>
-              <h1 className="text-balance text-3xl font-bold tracking-tight md:text-4xl">Bonjour, {user?.user_metadata?.first_name || user?.email?.split("@")[0] || "apprenant"}.</h1>
+              <h1 className="text-balance text-3xl font-bold tracking-tight md:text-4xl">Bonjour, {displayName}.</h1>
               <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">Progressez en français avec des leçons courtes de grammaire, de conjugaison et de lexique, puis observez vos résultats se mettre à jour instantanément.</p>
+              {guestProfile && <p className="mt-4 inline-flex rounded-full border border-primary/15 bg-primary/8 px-3 py-1.5 text-xs font-semibold text-primary">{companion.name} vous accompagne aujourd’hui · progression locale</p>}
             </div>
-            <div className="learning-shapes" aria-hidden="true">
-              <span className="shape shape-sphere" />
-              <span className="shape shape-cube" />
-              <span className="shape shape-ring" />
+            <div className="dashboard-companion absolute inset-y-0 right-0 w-[42%] sm:w-[34%] lg:w-[36%]" aria-hidden="true">
+              <Image src={companion.image} alt="" fill priority sizes="420px" className="object-contain object-bottom drop-shadow-[0_24px_24px_rgba(49,46,129,0.2)]" />
             </div>
           </section>
 
           {!isSupabaseConfigured && <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Mode aperçu : configurez Supabase dans <code>.env.local</code> pour enregistrer votre progression.</div>}
+          {guestProfile && <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Vous explorez FrenchUp en invité. Les leçons sont disponibles, mais la progression synchronisée nécessite un compte.</div>}
           {notice && <div className="mb-6 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{notice}</div>}
 
           <section id="progress" className="scroll-mt-20" aria-labelledby="progress-title">
@@ -376,7 +391,7 @@ export default function DashboardPage() {
                 <CardContent><ProgressBar value={levelProgress} label={`${levelProgress} % du niveau`} /></CardContent>
               </Card>
               <Card>
-                <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><TrendingUp className="h-5 w-5 text-emerald-600" />Progression globale</CardTitle><CardDescription>Votre avancement sur les {catalog.length || 400} leçons</CardDescription></CardHeader>
+                <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><TrendingUp className="h-5 w-5 text-emerald-600" />Progression globale</CardTitle><CardDescription>Votre avancement sur les {catalog.length || 700} leçons</CardDescription></CardHeader>
                 <CardContent><ProgressBar value={overallProgress} label={`${overallProgress} % du parcours`} /></CardContent>
               </Card>
             </div>
@@ -436,9 +451,9 @@ export default function DashboardPage() {
           <section id="lessons" className="mb-10 scroll-mt-20" aria-labelledby="lessons-title">
             <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-primary">Votre parcours · 400 leçons</p>
+                <p className="text-sm font-semibold text-primary">Votre parcours · 700 leçons</p>
                 <h2 id="lessons-title" className="mt-1 text-2xl font-bold">Les essentiels du français</h2>
-                <p className="mt-2 text-sm text-muted-foreground">80 leçons par niveau, avec une explication, un exemple et des exercices corrigés.</p>
+                <p className="mt-2 text-sm text-muted-foreground">140 leçons par niveau : 80 de français général et 60 de français professionnel.</p>
               </div>
               <label className="flex h-11 w-full items-center gap-2 rounded-xl border bg-card px-3 shadow-sm sm:w-72">
                 <Search className="h-4 w-4 text-muted-foreground" />
@@ -464,7 +479,7 @@ export default function DashboardPage() {
                     aria-pressed={active}
                     onClick={() => {
                       setSelectedLevel(level.code);
-                      setExpandedCategories({ grammar: false, conjugation: false, lexicon: false });
+                      setExpandedCategories({ grammar: false, conjugation: false, lexicon: false, professional: false });
                     }}
                     className={`rounded-xl border p-4 text-left transition ${active ? "border-primary bg-primary/10 shadow-sm ring-1 ring-primary" : "bg-card hover:border-primary/40 hover:bg-primary/5"}`}
                   >
@@ -477,7 +492,7 @@ export default function DashboardPage() {
               })}
             </div>
 
-            <div className="grid gap-5 xl:grid-cols-3">
+            <div className="grid gap-5 xl:grid-cols-2">
               {categories.map((category) => {
                 const CategoryIcon = category.icon;
                 const lessons = catalog.filter((lesson) => {

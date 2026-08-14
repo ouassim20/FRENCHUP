@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Bell, LogOut, Moon, Search, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/provider";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 export function Header() {
   const router = useRouter();
-  const { user, signOut } = useAuth();
+  const { user, guestProfile, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
 
   return (
@@ -22,10 +23,20 @@ export function Header() {
           {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
         <Button variant="ghost" size="icon" aria-label="Notifications"><Bell className="h-4 w-4" /></Button>
-        {user ? (
+        {user || guestProfile ? (
+          <>
+          {guestProfile && (
+            <span className="hidden items-center gap-2 rounded-full bg-primary/8 py-1 pl-1 pr-3 text-xs font-semibold text-primary sm:inline-flex">
+              <span className="relative h-7 w-7 overflow-hidden rounded-full bg-primary/10">
+                <Image src={guestProfile.avatar === "camille" ? "/characters/camille-3d.webp" : "/characters/leo-3d.webp"} alt="" fill sizes="28px" className="object-cover object-top" />
+              </span>
+              Mode invité
+            </span>
+          )}
           <Button variant="outline" size="sm" className="gap-2" onClick={() => void signOut().then(() => router.replace("/login"))}>
             <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Déconnexion</span>
           </Button>
+          </>
         ) : (
           <Button size="sm" onClick={() => router.push("/login")}>Connexion</Button>
         )}
