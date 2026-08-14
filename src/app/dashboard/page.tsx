@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
@@ -28,7 +27,8 @@ import {
   TrendingUp,
   Trophy,
 } from "lucide-react";
-import { useAuth } from "@/lib/auth/provider";
+import { useRequireLearner } from "@/hooks/useRequireLearner";
+import { companions } from "@/lib/companions";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
 import { getCurriculum } from "@/services/courseService";
 import type { LevelCode } from "@/types/course";
@@ -171,8 +171,7 @@ function categoryFromModule(slug: string): CatalogLesson["category"] {
 }
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const { user, guestProfile, loading } = useAuth();
+  const { user, guestProfile, loading, accessPending } = useRequireLearner();
   const [stats, setStats] = useState(initialStats);
   const [catalog, setCatalog] = useState<CatalogLesson[]>([]);
   const [mistakes, setMistakes] = useState<MistakeItem[]>([]);
@@ -188,19 +187,12 @@ export default function DashboardPage() {
   const [resolvingMistake, setResolvingMistake] = useState<string | null>(null);
   const [liveStatus, setLiveStatus] = useState<"connecting" | "live" | "offline">("connecting");
 
-  useEffect(() => {
-    if (!loading && isSupabaseConfigured && !user && !guestProfile) {
-      router.replace("/login");
-    }
-  }, [guestProfile, loading, router, user]);
-
   const loadStats = useCallback(async () => {
     if (!user || !isSupabaseConfigured) return;
     const today = new Date().toISOString().slice(0, 10);
-    const [progress, attempts, profile, activity, mistakes] = await Promise.all([
+    const [progress, profile, activity, mistakes] = await Promise.all([
       supabase.from("user_lesson_progress").select("status").eq("user_id", user.id),
-      supabase.from("exercise_attempts").select("is_correct").eq("user_id", user.id),
-      supabase.from("user_stats").select("total_xp,current_streak").eq("user_id", user.id).maybeSingle(),
+      supabase.from("user_stats").select("total_xp,current_streak,total_exercises,correct_exercises").eq("user_id", user.id).maybeSingle(),
       supabase.from("daily_activity").select("exercises_completed").eq("user_id", user.id).eq("date", today).maybeSingle(),
       supabase
         .from("user_mistakes")
@@ -208,7 +200,7 @@ export default function DashboardPage() {
         .eq("user_id", user.id)
         .order("next_review_at", { ascending: true }),
     ]);
-    const firstError = progress.error || attempts.error || profile.error || activity.error || mistakes.error;
+    const firstError = progress.error || profile.error || activity.error || mistakes.error;
     if (firstError) {
       setNotice("Certaines statistiques n’ont pas pu être chargées.");
       return;
@@ -233,8 +225,8 @@ export default function DashboardPage() {
     setMistakes(mistakeItems);
     setStats({
       lessonsCompleted: progress.data?.filter((row) => row.status === "completed" || row.status === "mastered").length ?? 0,
-      correctExercises: attempts.data?.filter((row) => row.is_correct).length ?? 0,
-      totalAttempts: attempts.data?.length ?? 0,
+      correctExercises: profile.data?.correct_exercises ?? 0,
+      totalAttempts: profile.data?.total_exercises ?? 0,
       currentStreak: profile.data?.current_streak ?? 0,
       totalXp: profile.data?.total_xp ?? 0,
       todayCompleted: activity.data?.exercises_completed ?? 0,
@@ -315,7 +307,7 @@ export default function DashboardPage() {
     };
   }, [loadCatalog, loadStats, user]);
 
-  if (loading || (isSupabaseConfigured && !user && !guestProfile)) {
+  if (accessPending) {
     return <div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
   }
 
@@ -323,9 +315,7 @@ export default function DashboardPage() {
   const goalPercent = Math.round((stats.todayCompleted / stats.todayTarget) * 100);
   const liveLabel = guestProfile ? "Mode invité" : liveStatus === "live" ? "En direct" : liveStatus === "offline" ? "Hors ligne" : "Synchronisation";
   const displayName = guestProfile?.firstName || user?.user_metadata?.first_name || user?.email?.split("@")[0] || "apprenant";
-  const companion = guestProfile?.avatar === "camille"
-    ? { name: "Camille", image: "/characters/camille-3d.webp" }
-    : { name: "Léo", image: "/characters/leo-3d.webp" };
+  const companion = companions[guestProfile?.avatar ?? "leo"];
   const normalizedLessonQuery = lessonQuery.trim().toLocaleLowerCase("fr");
   const levelCatalog = catalog.filter((lesson) => lesson.level === selectedLevel);
   const completedInLevel = levelCatalog.filter((lesson) => lesson.progress >= 100).length;

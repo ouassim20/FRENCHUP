@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Bell, LogOut, Moon, Search, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/provider";
+import { companions } from "@/lib/companions";
 import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 
@@ -28,7 +29,7 @@ export function Header() {
           {guestProfile && (
             <span className="hidden items-center gap-2 rounded-full bg-primary/8 py-1 pl-1 pr-3 text-xs font-semibold text-primary sm:inline-flex">
               <span className="relative h-7 w-7 overflow-hidden rounded-full bg-primary/10">
-                <Image src={guestProfile.avatar === "camille" ? "/characters/camille-3d.webp" : "/characters/leo-3d.webp"} alt="" fill sizes="28px" className="object-cover object-top" />
+                <Image src={companions[guestProfile.avatar].image} alt="" fill sizes="28px" className="object-cover object-top" />
               </span>
               Mode invité
             </span>

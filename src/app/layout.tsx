@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
-import { SupabaseProvider } from "@/lib/supabase/provider";
-import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/auth/provider";
-import { QueryProvider } from "@/lib/query-provider";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://frenchup-app.ouassim-tijani214148.chatgpt.site"),
@@ -30,16 +27,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="fr" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        <QueryProvider>
-          <ThemeProvider defaultTheme="light" storageKey="frenchup-theme">
-            <SupabaseProvider>
-              <AuthProvider>
-                {children}
-                <Toaster />
-              </AuthProvider>
-            </SupabaseProvider>
-          </ThemeProvider>
-        </QueryProvider>
+        <ThemeProvider defaultTheme="light" storageKey="frenchup-theme">
+          <AuthProvider>{children}</AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -23,7 +23,8 @@ export async function getCurriculum() {
     // Fetch lessons for all modules
     const { data: lessons, error: lessonsError } = await supabase
       .from('lessons')
-      .select('*')
+      .select('id,module_id,title,slug,description,difficulty,estimated_minutes,order_index,published')
+      .eq('published', true)
       .order('order_index');
 
     if (lessonsError) throw lessonsError;
@@ -71,9 +72,7 @@ export async function getCurriculum() {
         title: lesson.title,
         slug: lesson.slug,
         description: lesson.description || '',
-        content: lesson.content_json || {
-          blocks: [],
-        },
+        content: { blocks: [] },
         difficulty: lesson.difficulty || 1,
         estimatedMinutes: lesson.estimated_minutes || 0,
         orderIndex: lesson.order_index,
@@ -215,7 +214,7 @@ export async function getLessonExercises(lessonId: string): Promise<Exercise[]> 
   try {
     const { data, error } = await supabase
       .from('exercises')
-      .select('*')
+      .select('id,lesson_id,exercise_set_id,type,prompt,instruction,options,explanation,rule,difficulty,xp,tags')
       .eq('lesson_id', lessonId)
       .order('created_at');
 
@@ -228,7 +227,6 @@ export async function getLessonExercises(lessonId: string): Promise<Exercise[]> 
       prompt: exercise.prompt,
       instruction: exercise.instruction || undefined,
       options: Array.isArray(exercise.options) ? exercise.options : undefined,
-      correctAnswer: exercise.correct_answer,
       explanation: exercise.explanation || '',
       rule: exercise.rule || '',
       difficulty: exercise.difficulty || 1,
@@ -260,63 +258,40 @@ export async function getLessonProgress(userId: string, lessonId: string) {
 }
 
 // Update user lesson progress
-export async function updateLessonProgress(
-  userId: string,
-  lessonId: string,
-  progress: number,
-  status: LessonStatus,
-  masteryScore: number
-) {
-  try {
-    const { error } = await supabase
-      .from('user_lesson_progress')
-      .upsert(
-        {
-          user_id: userId,
-          lesson_id: lessonId,
-          progress,
-          status,
-          mastery_score: masteryScore,
-          last_activity_at: new Date().toISOString(),
-          completed_at:
-            status === 'completed' || status === 'mastered'
-              ? new Date().toISOString()
-              : null,
-        },
-        { onConflict: 'user_id,lesson_id' }
-      );
-
-    if (error) throw error;
-  } catch (error) {
-    console.error('Error updating lesson progress:', error);
-    throw error;
-  }
+export interface ExerciseSubmissionResult {
+  isCorrect: boolean;
+  correctAnswer: string | string[];
+  explanation: string;
+  rule: string;
+  xpEarned: number;
+  progress: number | null;
+  masteryScore: number | null;
+  status: LessonStatus | null;
 }
 
-// Record an exercise attempt
-export async function recordExerciseAttempt(
-  userId: string,
+export async function submitExerciseAnswer(
   exerciseId: string,
   userAnswer: string | string[],
-  isCorrect: boolean,
-  responseTime: number,
-  xpEarned: number
-) {
-  try {
-    const { error } = await supabase
-      .from('exercise_attempts')
-      .insert({
-        user_id: userId,
-        exercise_id: exerciseId,
-        user_answer: userAnswer,
-        is_correct: isCorrect,
-        response_time: responseTime,
-        xp_earned: xpEarned,
-      });
+  responseTime = 0
+): Promise<ExerciseSubmissionResult> {
+  const { data, error } = await supabase.rpc('submit_exercise_answer', {
+    p_exercise_id: exerciseId,
+    p_user_answer: userAnswer,
+    p_response_time: responseTime,
+  });
 
-    if (error) throw error;
-  } catch (error) {
-    console.error('Error recording exercise attempt:', error);
-    throw error;
-  }
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new Error('La réponse n’a pas pu être vérifiée.');
+
+  return {
+    isCorrect: Boolean(row.is_correct),
+    correctAnswer: row.correct_answer as string | string[],
+    explanation: row.explanation || '',
+    rule: row.rule || '',
+    xpEarned: Number(row.xp_earned || 0),
+    progress: row.lesson_progress == null ? null : Number(row.lesson_progress),
+    masteryScore: row.mastery_score == null ? null : Number(row.mastery_score),
+    status: (row.lesson_status as LessonStatus | null) || null,
+  };
 }

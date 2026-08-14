@@ -10,7 +10,6 @@ export interface ExerciseProps {
     prompt: string;
     instruction?: string;
     options?: string[];
-    correctAnswer: string | string[];
     explanation: string;
     rule: string;
     difficulty: number;

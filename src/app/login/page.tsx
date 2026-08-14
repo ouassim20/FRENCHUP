@@ -9,15 +9,20 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { z } from "zod";
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Eye, EyeOff, Sparkles, UserRound } from "lucide-react";
 import { useAuth, type GuestAvatar } from "@/lib/auth/provider";
+import { companions } from "@/lib/companions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const loginSchema = z.object({
   email: z.string().email("Adresse e-mail invalide"),
-  password: z.string().min(6, "Le mot de passe doit contenir au moins 6 caractères"),
+  password: z.string().min(1, "Le mot de passe est requis"),
 });
 
 const registerSchema = loginSchema.extend({
+  password: z.string()
+    .min(10, "Le mot de passe doit contenir au moins 10 caractères")
+    .regex(/[A-Za-zÀ-ÿ]/, "Ajoutez au moins une lettre")
+    .regex(/[0-9]/, "Ajoutez au moins un chiffre"),
   firstName: z.string().min(2, "Le prénom doit contenir au moins 2 caractères"),
   lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
   confirmPassword: z.string(),
@@ -29,11 +34,6 @@ const registerSchema = loginSchema.extend({
 type LoginValues = z.infer<typeof loginSchema>;
 type RegisterValues = z.infer<typeof registerSchema>;
 type Mode = "login" | "register" | "guest";
-
-const companions: Record<GuestAvatar, { name: string; label: string; image: string }> = {
-  leo: { name: "Léo", label: "Je suis un homme", image: "/characters/leo-3d.webp" },
-  camille: { name: "Camille", label: "Je suis une femme", image: "/characters/camille-3d.webp" },
-};
 
 export default function LoginPage() {
   const router = useRouter();

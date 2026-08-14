@@ -64,7 +64,7 @@ export interface ExerciseData {
   prompt: string;
   instruction?: string;
   options?: string[];
-  correctAnswer: string | string[];
+  correctAnswer?: string | string[];
   explanation: string;
   rule: string;
   difficulty: 1 | 2 | 3 | 4 | 5;
@@ -80,7 +80,7 @@ export interface Exercise {
   prompt: string;
   instruction?: string;
   options?: string[];
-  correctAnswer: string | string[];
+  correctAnswer?: string | string[];
   explanation: string;
   rule: string;
   difficulty: 1 | 2 | 3 | 4 | 5;

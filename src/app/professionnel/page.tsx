@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BarChart3,
@@ -19,7 +18,7 @@ import {
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Card, CardContent } from "@/components/ui/card";
-import { useAuth } from "@/lib/auth/provider";
+import { useRequireLearner } from "@/hooks/useRequireLearner";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getCurriculum } from "@/services/courseService";
 import type { LevelCode } from "@/types/course";
@@ -53,19 +52,12 @@ const themes = [
 ];
 
 export default function ProfessionalFrenchPage() {
-  const router = useRouter();
-  const { user, guestProfile, loading: authLoading } = useAuth();
+  const { user, guestProfile, loading: authLoading } = useRequireLearner();
   const [lessons, setLessons] = useState<ProfessionalLesson[]>([]);
   const [selectedLevel, setSelectedLevel] = useState<LevelCode>("A1");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [error, setError] = useState<string | null>(isSupabaseConfigured ? null : "Le catalogue professionnel nécessite la connexion aux données FrenchUp.");
-
-  useEffect(() => {
-    if (!authLoading && isSupabaseConfigured && !user && !guestProfile) {
-      router.replace("/login");
-    }
-  }, [authLoading, guestProfile, router, user]);
 
   useEffect(() => {
     if (authLoading || (!user && !guestProfile && isSupabaseConfigured)) return;
