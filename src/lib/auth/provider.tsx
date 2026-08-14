@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { AuthError, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
+import { siteBasePath } from "@/lib/site";
 
 type Credentials = { email: string; password: string };
 type SignUpCredentials = Credentials & {
@@ -126,7 +127,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const { error: authError } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/dashboard` },
+      options: { redirectTo: `${window.location.origin}${siteBasePath}/dashboard` },
     });
     if (authError) {
       setError(authError);

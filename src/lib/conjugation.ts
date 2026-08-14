@@ -1,4 +1,3 @@
-import type { NextRequest } from "next/server";
 import {
   alwaysAuxEtre,
   getConjugation,
@@ -8,7 +7,9 @@ import {
 } from "french-verbs";
 import conjugations from "french-verbs-lefff/dist/conjugations.json";
 import type { VerbsInfo } from "french-verbs-lefff";
-import type { ConjugationGroup, ConjugationRow } from "@/types/conjugation";
+import type { ConjugationGroup, ConjugationResponse, ConjugationRow } from "@/types/conjugation";
+
+type ConjugationResult = ConjugationResponse | { error: string; suggestions: string[] };
 
 const verbs = conjugations as VerbsInfo;
 const pronouns = ["je", "tu", "il / elle / on", "nous", "vous", "ils / elles"];
@@ -162,20 +163,18 @@ function rowsForTense(
   });
 }
 
-export function GET(request: NextRequest) {
-  const requestedVerb = request.nextUrl.searchParams.get("verb") ?? "être";
-  const requestedAuxiliary = request.nextUrl.searchParams.get("aux")?.toUpperCase();
-  const gender: GendersMF = request.nextUrl.searchParams.get("gender")?.toUpperCase() === "F" ? "F" : "M";
+export function conjugateVerb(
+  requestedVerb = "être",
+  requestedAuxiliary = "AUTO",
+  gender: GendersMF = "M",
+): ConjugationResult {
   const { normalized, pronominal, verb } = parseVerb(requestedVerb.slice(0, 80));
 
   if (!verb || !Object.prototype.hasOwnProperty.call(verbs, verb)) {
     const suggestions = Object.keys(verbs)
       .filter((candidate) => candidate.startsWith(verb) && /^[a-zàâäéèêëîïôöùûüç-]+$/i.test(candidate))
       .slice(0, 8);
-    return Response.json(
-      { error: "Ce verbe n’a pas été trouvé. Vérifiez son infinitif.", suggestions },
-      { status: 404 },
-    );
+    return { error: "Ce verbe n’a pas été trouvé. Vérifiez son infinitif.", suggestions };
   }
 
   const automaticAuxiliary: FrenchAux = pronominal || alwaysAuxEtre(verb) ? "ETRE" : "AVOIR";
@@ -195,19 +194,15 @@ export function GET(request: NextRequest) {
       })),
     }));
 
-    return Response.json({
+    return {
       verb,
       displayVerb: pronominal ? normalized : verb,
       auxiliary,
       pronominal,
       totalVerbs: Object.keys(verbs).length,
       groups,
-    });
+    };
   } catch {
-    return Response.json(
-      { error: "Les tableaux de ce verbe ne sont pas disponibles pour toutes les formes." },
-      { status: 422 },
-    );
+    return { error: "Les tableaux de ce verbe ne sont pas disponibles pour toutes les formes.", suggestions: [] };
   }
 }
-

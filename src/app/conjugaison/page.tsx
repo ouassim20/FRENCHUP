@@ -15,6 +15,7 @@ import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { conjugateVerb } from "@/lib/conjugation";
 import type { ConjugationResponse } from "@/types/conjugation";
 
 const commonVerbs = [
@@ -51,20 +52,18 @@ export default function ConjugaisonPage() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadVerb = useCallback(async (verb: string, aux: AuxiliaryChoice, selectedGender: "M" | "F") => {
+  const loadVerb = useCallback((verb: string, aux: AuxiliaryChoice, selectedGender: "M" | "F") => {
     setLoading(true);
     setError("");
     setSuggestions([]);
     try {
-      const params = new URLSearchParams({ verb, aux, gender: selectedGender });
-      const response = await fetch(`/api/conjugaison?${params.toString()}`);
-      const payload = await response.json();
-      if (!response.ok) {
-        setError(payload.error ?? "Impossible de conjuguer ce verbe.");
+      const payload = conjugateVerb(verb, aux, selectedGender);
+      if ("error" in payload) {
+        setError(payload.error);
         setSuggestions(payload.suggestions ?? []);
         return;
       }
-      setData(payload as ConjugationResponse);
+      setData(payload);
     } catch {
       setError("Impossible de charger les tableaux pour le moment.");
     } finally {
@@ -75,7 +74,7 @@ export default function ConjugaisonPage() {
   useEffect(() => {
     // The request synchronizes the selected verb controls with the server-side conjugation table.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadVerb(selectedVerb, auxiliary, gender);
+    loadVerb(selectedVerb, auxiliary, gender);
   }, [auxiliary, gender, loadVerb, selectedVerb]);
 
   function searchVerb(event: FormEvent<HTMLFormElement>) {

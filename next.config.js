@@ -1,3 +1,6 @@
+const isGitHubPages = process.env.GITHUB_PAGES === 'true';
+const githubBasePath = isGitHubPages ? '/FRENCHUP' : '';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -5,6 +8,7 @@ const nextConfig = {
     optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
   },
   images: {
+    unoptimized: isGitHubPages,
     remotePatterns: [
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
       { protocol: 'https', hostname: 'avatars.githubusercontent.com' },
@@ -15,10 +19,11 @@ const nextConfig = {
       },
     ],
   },
-  // Enable standalone output for Docker deployments
-  output: 'standalone',
+  output: isGitHubPages ? 'export' : 'standalone',
+  basePath: githubBasePath,
+  trailingSlash: isGitHubPages,
   // Security headers
-  async headers() {
+  ...(!isGitHubPages && { async headers() {
     const contentSecurityPolicy = [
       "default-src 'self'",
       "base-uri 'self'",
@@ -69,7 +74,7 @@ const nextConfig = {
         ],
       },
     ];
-  },
+  } }),
 };
 
 module.exports = nextConfig;
