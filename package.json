@@ -20,6 +20,8 @@
     "clsx": "latest",
     "date-fns": "latest",
     "framer-motion": "latest",
+    "french-verbs": "^5.4.0",
+    "french-verbs-lefff": "^3.4.0",
     "js-cookie": "latest",
     "lucide-react": "latest",
     "next": "latest",

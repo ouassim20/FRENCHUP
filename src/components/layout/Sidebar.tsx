@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookOpen, ClipboardList, FolderOpen, Gauge, Home, Lightbulb, Sparkles } from "lucide-react";
+import { BookOpen, ClipboardList, FolderOpen, Gauge, Home, Languages, Lightbulb, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navigation = [
   { title: "Accueil", href: "/dashboard", icon: Gauge },
+  { title: "Conjugaison", href: "/conjugaison", icon: Languages },
   { title: "Les 400 leçons", href: "/dashboard#lessons", icon: BookOpen },
   { title: "Astuces", href: "/dashboard#tips", icon: Lightbulb },
   { title: "Pratiquer", href: "/dashboard#practice", icon: ClipboardList },
