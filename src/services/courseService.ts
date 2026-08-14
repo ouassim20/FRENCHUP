@@ -180,7 +180,7 @@ export async function getLessonBySlug(slug: string): Promise<Lesson | null> {
       .from('lessons')
       .select('*, modules!inner (*, levels!inner (*))')
       .eq('slug', slug)
-      .eq('lessons.published', true)
+      .eq('published', true)
       .single();
 
     if (error) throw error;

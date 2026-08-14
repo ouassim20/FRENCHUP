@@ -1,5 +1,16 @@
 -- Focused curriculum for A2, B1, B2 and C1.
 
+-- Migrations run before seeds on a fresh project, so create the levels here as
+-- well as in the repeatable seed file.
+insert into public.levels (code, name, description, order_index) values
+  ('A2', 'Élémentaire', 'Communication simple dans les situations habituelles', 2),
+  ('B1', 'Intermédiaire', 'Autonomie dans les situations familières', 3),
+  ('B2', 'Avancé', 'Communication spontanée et aisée', 4),
+  ('C1', 'Autonome', 'Maîtrise avancée du français', 5)
+on conflict (code) do update set
+  name = excluded.name,
+  description = excluded.description;
+
 insert into public.modules (level_id, title, slug, description, order_index, estimated_minutes)
 select level.id, module.title, module.slug, module.description, module.order_index, 40
 from public.levels level
